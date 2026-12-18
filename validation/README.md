@@ -15,3 +15,8 @@ personal-file preservation checks on Windows. The production installer upgraded
 the expected SASpro scripts folder. All 15 installed launcher, package, and
 preset files matched the build inputs. Native tests then passed again from the
 installed package on SASpro 2.3.2.post1.
+
+The v0.6.1 migration passed isolated tests for mismatch, decline, accepted backup,
+and backup retention after uninstall. The production test used a copy of the
+actual old v0.1.0 installation and verified every backup file byte for byte.
+After reloading SASpro 2.3.2.post1, the CCDASTRO menu contained only v0.6.1.

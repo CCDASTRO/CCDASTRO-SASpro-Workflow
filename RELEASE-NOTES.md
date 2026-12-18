@@ -1,3 +1,7 @@
+# v0.6.1 — Optional backup of the manual SASpro v0.1.0 workflow
+
+Setup detects the matching v0.1.0 launcher and companion folder and offers to move them together into a dated backup outside the SASpro Scripts folder. The backup remains available after uninstall. The three v0.6.0 processing features are included.
+
 # v0.6.0 — SRGC, full-resolution comparison and Halo Blaster
 
 - Add Survey Reference Gradient Correction as a reviewed native pass for linear, plate-solved masters. SASpro fetches the survey reference.
