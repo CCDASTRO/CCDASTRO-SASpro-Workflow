@@ -33,6 +33,33 @@ class Preview(QLabel):
             y=(e.position().y()-(self.height()-self.image.height()*scale)/2)/scale
             if 0<=x<self.image.width() and 0<=y<self.image.height(): self.pick(self.sample[int(y),int(x)])
 
+class FullResolutionComparison(QDialog):
+    def __init__(self, current, candidate, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Full-resolution comparison (1:1)')
+        self.resize(1050, 720)
+        self.images = (current, candidate)
+        root = QVBoxLayout(self)
+        self.choice = QComboBox()
+        self.choice.addItems(['Current', 'Candidate'])
+        root.addWidget(self.choice)
+        self.area = QScrollArea()
+        self.label = QLabel()
+        self.area.setWidget(self.label)
+        root.addWidget(self.area, 1)
+        root.addWidget(QLabel('Scroll to inspect the image. Switching views keeps the same position.'))
+        close = QPushButton('Close')
+        close.clicked.connect(self.accept)
+        root.addWidget(close)
+        self.choice.currentIndexChanged.connect(self.show_image)
+        self.show_image(0)
+
+    def show_image(self, index):
+        image = pixmap(self.images[index])
+        self.label.setPixmap(image)
+        self.label.resize(image.size())
+
+
 class CurvePlot(QWidget):
     def __init__(self): super().__init__();self.points=[0,.25,.5,.75,1];self.setMinimumHeight(100)
     def paintEvent(self,e):
@@ -144,12 +171,16 @@ class WorkflowDialog(QDialog):
         body=QSplitter();root.addWidget(body,1);left=QWidget();ll=QVBoxLayout(left);body.addWidget(left)
         self.list=QListWidget();ll.addWidget(self.list,1)
         self.choice=QComboBox();self.choice.addItems(['Linked automatic stretch','Background plane (simple model)','Green suppression','Host-native command','SyQon Studio CLI…']);ll.addWidget(self.choice)
+        if 'srgc' in getattr(host, 'native_commands', ()): self.choice.addItem('Survey Reference Gradient Correction (linear)…')
         for text,callback in [('Add step',self.add_step),('Edit selected JSON parameters',self.edit_step),('Move up',lambda:self.move(-1)),('Move down',lambda:self.move(1)),('Remove step',self.remove_step),('Save preset',self.save_preset),('Load preset',self.load_preset)]:
             b=QPushButton(text);b.clicked.connect(callback);ll.addWidget(b)
         right=QWidget();rl=QVBoxLayout(right);body.addWidget(right)
         self.mode=QComboBox();self.mode.addItems(['Current','Candidate']);rl.addWidget(self.mode);self.mode.currentIndexChanged.connect(self.display)
         self.display_stretch=QCheckBox('Display stretch only (for linear data)');rl.addWidget(self.display_stretch);self.display_stretch.toggled.connect(self.display)
         self.preview=Preview();rl.addWidget(self.preview,1)
+        compare = QPushButton('Compare at full resolution…')
+        compare.clicked.connect(self.full_resolution)
+        rl.addWidget(compare)
         self.status=QLabel('No source file or host image has been modified.');self.status.setWordWrap(True);rl.addWidget(self.status)
         self.action=QHBoxLayout();root.addLayout(self.action)
         for text,callback in [('Preview selected step',self.preview_step),('Color & Tone Studio',self.grade),('Accept candidate',self.accept_candidate),('Discard candidate',self.discard),('Save result + report',self.save_result),('Close',self.reject)]:
@@ -158,6 +189,10 @@ class WorkflowDialog(QDialog):
         self.publish_button=None
         if host.title!='Siril':
             self.publish_button=QPushButton('Open result as new host document');self.publish_button.clicked.connect(self.publish);root.addWidget(self.publish_button)
+            if hasattr(host, 'halo_copy'):
+                halo = QPushButton('Open working copy for Halo Blaster…')
+                halo.clicked.connect(self.halo_handoff)
+                root.addWidget(halo)
         stars=QPushButton('Review recombination with a registered stars FITS image');stars.clicked.connect(self.recombine_stars);root.addWidget(stars)
         generated=QHBoxLayout();root.addLayout(generated)
         self.use_stars=QPushButton('Recombine with generated SyQon stars');self.use_stars.setEnabled(False);self.use_stars.clicked.connect(self.recombine_generated);generated.addWidget(self.use_stars)
@@ -187,6 +222,12 @@ class WorkflowDialog(QDialog):
             parameters=self.syqon_settings()
             if parameters:
                 self.discard();self.steps.append(Step('syqon',parameters));self.refresh();self.list.setCurrentRow(len(self.steps)-1)
+            return
+        if self.choice.currentIndex() == 5:
+            self.discard()
+            self.steps.append(Step('native', {'command': 'srgc', 'preset': {}}))
+            self.refresh()
+            self.list.setCurrentRow(len(self.steps) - 1)
             return
         kind=['stretch','background','green','native'][self.choice.currentIndex()]
         p=deepcopy(DEFAULTS.get(kind,{'command':'autostretch','args':[]} if self.host.title=='Siril' else {'command':'stat_stretch','preset':{'target_median':.23}}))
@@ -218,6 +259,39 @@ class WorkflowDialog(QDialog):
             try:a=linked_stretch(a)
             except ValueError:pass
         self.preview.display(a)
+    def full_resolution(self):
+        if self.pending is None:
+            self.status.setText('Preview a step to create a candidate for comparison.')
+            return
+        if self.pending.shape != self.session.current.shape:
+            self.status.setText('Full-resolution comparison requires matching image dimensions.')
+            return
+        FullResolutionComparison(self.session.current, self.pending, self).exec()
+
+    def halo_handoff(self):
+        choice = QMessageBox.question(
+            self, 'Halo Blaster handoff',
+            'Open a separate copy of the accepted result and close this workflow? '
+            'Save your result and report first if you need the workflow history. '
+            'In SASpro, open Blemish Blaster and select Halo Blaster on the working copy.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel)
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            action = getattr(self.host.api.app, 'act_blemish', None)
+            previous = self.host.api.active_subwindow()
+            self.host.halo_copy(self.session.current, self.session.metadata)
+            target = self.host.api.active_subwindow()
+            if target is None or target is previous:
+                raise RuntimeError('SASpro did not activate the Halo Blaster working copy.')
+        except Exception as e:
+            self.error(e)
+            return
+        if action is not None and action.isEnabled():
+            action.trigger()
+        self.accept()
+
     def preview_step(self):
         i=self.list.currentRow()
         if i<0:return
@@ -232,7 +306,14 @@ class WorkflowDialog(QDialog):
                 settings=deepcopy(s.parameters);settings['executable']=discover(QSettings('CCDASTRO','SASproWorkflow').value('syqon/executable',''))
                 result=ProcessingDialog(self.session.current,settings,self).execute()
                 a=result['image'];meta=deepcopy(self.session.metadata);self.pending_stars=result['stars'];self.pending_stars_method=result['method']
-            elif s.kind=='native':a,meta=self.host.native(self.session.current,self.session.metadata,s.parameters)
+            elif s.kind=='native':
+                if s.parameters.get('command') == 'srgc':
+                    if QMessageBox.question(self, 'Survey Reference Gradient Correction',
+                            'Run SRGC on a linear, plate-solved image? SASpro will request a survey reference for this field.',
+                            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                            QMessageBox.StandardButton.Cancel) != QMessageBox.StandardButton.Yes:
+                        return
+                a,meta=self.host.native(self.session.current,self.session.metadata,s.parameters)
             else:a=self.session.candidate(s);meta=deepcopy(self.session.metadata)
             self.pending=image_array(a);self.pending_step=deepcopy(s);self.pending_meta=meta
             if s.kind=='syqon' and result.get('provenance'):self.pending_step.parameters['studio_run']=deepcopy(result['provenance'])

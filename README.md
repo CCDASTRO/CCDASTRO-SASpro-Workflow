@@ -25,13 +25,13 @@ Includes Color & Tone Studio, reviewed processing passes, FITS export, presets a
 - Recombine with a separately supplied, registered stars FITS image after inspecting alignment.
 - Save/load host-specific JSON workflow presets. Save a new float32 FITS result with a JSON pass report.
 - SyQon Studio CLI: supported neural models, declared domain, application amount, Parallax stages, Axiom stars output, cancellable processing and explicit candidate acceptance.
-- Optional native host commands on a separate working image. Parameters currently use a JSON editor.
+- Optional native host commands on a separate working image, including a dedicated SRGC step. Preset overrides use the JSON editor.
 
 ## Scope of this build
 
-This is an initial development build. There is no unattended run-all, automatic LRGB/narrowband orchestration, reference-color matching, automatic registration or discovery of unrelated stars files, or full-resolution pan/zoom inspector yet. Color & Tone settings are recorded in the output report; the dialog starts with neutral controls on each new pass. The simple background-plane fit is not AutoDBE or an AI background model. Use conservative amounts and inspect nebulosity.
+This is an initial development build. There is no unattended run-all, automatic LRGB/narrowband orchestration, reference-color matching, automatic registration or discovery of unrelated stars files. Color & Tone settings are recorded in the output report; the dialog starts with neutral controls on each new pass. The simple background-plane fit is not AutoDBE or an AI background model. Use conservative amounts and inspect nebulosity.
 
-No third-party AI model, plugin or commercial license is bundled. Native AI, color-calibration and other optional commands depend on the host's installed tools, paths, models, licenses and preset schema. Only the native stretch has been exercised in the installed application; the other allowlisted native commands still need individual validation. An unsuccessful native command may leave a working image open for inspection.
+No third-party AI model, plugin or commercial license is bundled. Native AI, color-calibration and other optional commands depend on the host's installed tools, paths, models, licenses and preset schema. Statistical Stretch and SRGC were tested on SASpro 2.3.2.post1. Other allowlisted commands need individual validation. An unsuccessful native command may leave a working image open for inspection.
 
 FITS is the portable interchange format. The original image/file is preserved. Existing output files are refused. FITS headers are preserved where supplied by the host; arbitrary host application state, layers and display settings are not serialized to FITS. Save through the host if its native project metadata is needed.
 
@@ -88,6 +88,28 @@ This direct integration uses the separately installed Studio `syqon-cli`. It is 
 Metadata supplied by the host is retained, input/output geometry and finite pixels are checked, and FITS row orientation is normalized. Accepted reports record the chosen model, runtime Studio version, input domain and recombination method. Requests fail without acceptance if the model is unavailable, access is denied, output is missing/invalid or processing is cancelled. A supported model ID does not prove entitlement or completed Required Items installation.
 
 Validated with **Studio 1.1.9** on Windows: DeepGradient, Prism Essential, Parallax Nano and Axiom Mini passed synthetic CLI and Qt candidate/acceptance checks; zero-amount orientation was exact. Licensed variants use the documented option contract but were not individually exercised. Pano Studio and Observatory 3D remain Studio workspaces; this integration runs the neural CLI and does not automate those interfaces. The existing native host commands remain separately configured.
+
+## SASpro 2.3.2.post1 source update
+
+These features are in the current source checkout. The published v0.5.0 Windows
+installer predates this update. Use the portable source installation instructions
+in [INSTALL.md](INSTALL.md) for the current launcher and its companion package.
+
+- **Survey Reference Gradient Correction (linear)…** adds a native SRGC pass.
+  Plate-solve the linear master in SASpro first. Choose **Preview selected step**
+  and confirm the survey request. SASpro uses a network connection to fetch the
+  field reference. The correction runs on a working copy and requires explicit
+  candidate acceptance. A failed run or unchanged result creates no candidate.
+- **Compare at full resolution…** opens a 1:1 viewer for a pending candidate and
+  the current image when their dimensions match. Use the scroll bars to inspect
+  a region, then switch views to see the same pixels. The viewer displays the
+  stored values without the workflow's preview-only stretch.
+- **Open working copy for Halo Blaster…** opens the accepted workflow image in a
+  separate SASpro document and closes the workflow. Save the result and report
+  first if you need the session history. Select **Halo Blaster** in native
+  **Blemish Blaster** and review the correction there. If the tool does not open
+  automatically, use SASpro command search to open **Blemish Blaster** on the
+  named working copy.
 
 ## Native passes
 

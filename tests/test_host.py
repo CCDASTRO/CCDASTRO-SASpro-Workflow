@@ -27,4 +27,44 @@ class HostTests(unittest.TestCase):
         host=Host(ctx);a=np.ones((3,4),np.float32);meta={'history':['source']};host.publish(a,meta)
         calls[0][1]['history'].append('new');self.assertEqual(meta['history'],['source'])
 
+
+
+class NewNativeToolsTests(unittest.TestCase):
+    def test_srgc_requires_wcs_before_opening_copy(self):
+        with self.assertRaisesRegex(ValueError, 'Plate-solve'):
+            Host(None).native(np.ones((4,5), np.float32), {}, {'command':'srgc','preset':{}})
+
+    def test_srgc_candidate_does_not_modify_input(self):
+        from astropy.wcs import WCS
+        wcs = WCS(naxis=2)
+        wcs.wcs.ctype = ['RA---TAN', 'DEC--TAN']
+        metadata = {'wcs_header': wcs.to_header()}
+        source = np.full((4,5,3), .2, np.float32)
+        ctx = SimpleNamespace(active_subwindow=lambda: None, list_image_views=lambda: [])
+        def new_document(data, metadata, name):
+            ctx.doc = SimpleNamespace(image=data, metadata=metadata)
+        ctx.open_new_document = new_document
+        ctx.active_document = lambda: ctx.doc
+        def correct(command, preset, target_doc):
+            self.assertEqual(command, 'srgc')
+            self.assertIs(target_doc, ctx.doc)
+            target_doc.image *= .5
+        ctx.run_command = correct
+        host = Host(ctx)
+        result, candidate_meta = host.native(source, metadata, {'command':'srgc','preset':{}})
+        np.testing.assert_array_equal(result, np.full_like(source, .1))
+        np.testing.assert_array_equal(source, np.full_like(source, .2))
+        self.assertIsNot(candidate_meta['wcs_header'], metadata['wcs_header'])
+        ctx.run_command = lambda *args, **kwargs: None
+        with self.assertRaisesRegex(RuntimeError, 'no usable correction'):
+            host.native(source, metadata, {'command':'srgc','preset':{}})
+
+    def test_halo_handoff_publishes_separate_pixels(self):
+        source = np.full((4,5,3), .2, np.float32)
+        ctx = SimpleNamespace(open_new_document=lambda data, metadata, name: (data, metadata, name))
+        copy, _, name = Host(ctx).halo_copy(source, {})
+        copy[:] = 0
+        self.assertIn('Halo Blaster', name)
+        np.testing.assert_array_equal(source, np.full_like(source, .2))
+
 if __name__=='__main__':unittest.main()
