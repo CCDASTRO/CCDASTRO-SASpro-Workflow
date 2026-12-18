@@ -1,12 +1,12 @@
 # CCDASTRO Seti Astro Suite Pro Workflow
 
-Version 0.5.0 — development release, October 22, 2026.
+Version 0.6.0 — development release for Windows.
 
 A standalone image-processing workflow for Seti Astro Suite Pro, with Color & Tone controls, masks, curves and review of each processing pass. This project maintains its own source, presets, tests and versioning.
 
 ## Download, install and update
 
-Current release: **v0.5.0** (development release). [Release notes](https://github.com/CCDASTRO/CCDASTRO-SASpro-Workflow/releases/tag/v0.5.0) · [Windows installer](https://github.com/CCDASTRO/CCDASTRO-SASpro-Workflow/releases/download/v0.5.0/CCDASTRO-SASpro-Workflow-0.5.0-Setup.exe).
+Current release: **v0.6.0** (development release). [Release notes](https://github.com/CCDASTRO/CCDASTRO-SASpro-Workflow/releases/tag/v0.6.0) · [Windows installer](https://github.com/CCDASTRO/CCDASTRO-SASpro-Workflow/releases/download/v0.6.0/CCDASTRO-SASpro-Workflow-0.6.0-Setup.exe).
 
 Includes Color & Tone Studio, reviewed processing passes, FITS export, presets and reports. Includes direct SyQon Studio CLI controls and separately configured native host commands.
 
@@ -89,11 +89,9 @@ Metadata supplied by the host is retained, input/output geometry and finite pixe
 
 Validated with **Studio 1.1.9** on Windows: DeepGradient, Prism Essential, Parallax Nano and Axiom Mini passed synthetic CLI and Qt candidate/acceptance checks; zero-amount orientation was exact. Licensed variants use the documented option contract but were not individually exercised. Pano Studio and Observatory 3D remain Studio workspaces; this integration runs the neural CLI and does not automate those interfaces. The existing native host commands remain separately configured.
 
-## SASpro 2.3.2.post1 source update
+## SASpro 2.3.2.post1 workflow features
 
-These features are in the current source checkout. The published v0.5.0 Windows
-installer predates this update. Use the portable source installation instructions
-in [INSTALL.md](INSTALL.md) for the current launcher and its companion package.
+These features ship in the v0.6.0 Windows installer and portable ZIP. See [INSTALL.md](INSTALL.md) for installation and upgrade instructions.
 
 - **Survey Reference Gradient Correction (linear)…** adds a native SRGC pass.
   Plate-solve the linear master in SASpro first. Choose **Preview selected step**

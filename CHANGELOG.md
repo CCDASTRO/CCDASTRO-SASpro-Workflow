@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0
+- Add native SRGC, 1:1 candidate comparison, and the SASpro Halo Blaster working-copy handoff.
+
 ## 0.4.0
 - Add direct authenticated SyQon Studio CLI settings, supported neural models, explicit domains, cancellable reviewed candidates and generated stars handling.
 

@@ -1,3 +1,11 @@
+# v0.6.0 — SRGC, full-resolution comparison and Halo Blaster
+
+- Add Survey Reference Gradient Correction as a reviewed native pass for linear, plate-solved masters. SASpro fetches the survey reference.
+- Inspect the current image and candidate at 1:1 with the same scroll position.
+- Open native Blemish Blaster on a separate copy of the accepted result and select Halo Blaster there.
+
+Tested on Windows with SASpro 2.3.2.post1. Synthetic validation covered a live SRGC survey request, the unsolved-image guard, comparison, and the native Halo Blaster working-copy handoff. All 56 automated tests passed. Real-image SRGC quality remains untested.
+
 # v0.5.0 - Optional SyQon graphical editor
 
 Adds Studio Editor (GUI) alongside existing model processing. Select the model, ROI, display-only autostretch and intensity in Studio; Done returns a candidate requiring explicit acceptance in our workflow. Cancel quietly preserves the previous result. Domain/amount/model-specific host controls are disabled for editor mode, with no second mask blend or separate stars output. Presets store the mode; reports distinguish GUI and headless processing.

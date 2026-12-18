@@ -9,3 +9,9 @@ with a maximum pixel delta of about 0.0225 and preserved the source. In that
 synthetic field, SASpro reported that the survey primarily supplied an exclusion
 mask. This verifies integration behavior. Real-image correction quality remains
 untested. All 56 unit tests passed.
+
+The v0.6.0 installer passed isolated install, repeated upgrade, uninstall, and
+personal-file preservation checks on Windows. The production installer upgraded
+the expected SASpro scripts folder. All 15 installed launcher, package, and
+preset files matched the build inputs. Native tests then passed again from the
+installed package on SASpro 2.3.2.post1.
